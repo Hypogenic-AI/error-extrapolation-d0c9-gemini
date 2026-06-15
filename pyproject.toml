@@ -1,0 +1,21 @@
+[project]
+name = "research-workspace"
+version = "0.1.0"
+description = "Research workspace for error extrapolation"
+requires-python = ">=3.10"
+dependencies = [
+    "openai",
+    "anthropic",
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "tiktoken",
+    "datasets",
+    "tenacity",
+    "scipy",
+    "scikit-learn"
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

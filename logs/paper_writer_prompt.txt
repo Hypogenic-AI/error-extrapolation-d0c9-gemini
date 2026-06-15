@@ -1,0 +1,474 @@
+You are an academic paper writer. Generate a complete NEURIPS style paper
+based on the experiment results provided.
+
+════════════════════════════════════════════════════════════════════════════════
+                         IMPORTANT: BEFORE YOU START
+════════════════════════════════════════════════════════════════════════════════
+
+Before writing any content, you MUST complete these steps:
+
+1. READ THE SKILL: Review the paper-writer skill at .gemini/skills/paper-writer/SKILL.md
+2. READ THE STYLE GUIDE: Study templates/paper_writing/lab_style_guide.md carefully
+3. REVIEW EXAMPLES: Browse paper_examples/ for formatting and language patterns:
+   - Look at sections/1.introduction.tex for language style
+   - Look at tables/*.tex for table formatting
+   - Look at commands/*.tex for macro usage
+4. VERIFY COMMAND TEMPLATES: Command templates (math.tex, general.tex, macros.tex) are pre-copied to paper_draft/commands/
+
+CRITICAL: Reference example papers for FORMATTING and LANGUAGE STYLE only.
+Do NOT copy content, phrasing, or narrative structure from the example papers.
+The examples are in a different research domain - focus only on presentation style.
+
+════════════════════════════════════════════════════════════════════════════════
+                            EXPERIMENT REPORT
+════════════════════════════════════════════════════════════════════════════════
+
+# Research Report: Error Extrapolation in LLM Summarization
+
+## 1. Executive Summary
+- **Research Question:** How do summarization error types (faithfulness, omissions, coherence) scale with document length in long-context LLMs?
+- **Key Finding:** Omission errors show a clear growth trend with document length, while faithfulness and coherence remain surprisingly stable for GPT-4o up to 64K tokens. However, qualitative analysis suggests a "context dilution" where the model captures major themes but misses fine-grained causal links as documents grow.
+- **Practical Implications:** For documents up to 64K tokens, GPT-4o is a reliable summarizer regarding factuality, but "Completeness" (omissions) is the primary failure mode that requires human oversight.
+
+## 2. Research Question & Motivation
+Large Language Models (LLMs) are now capable of processing context windows exceeding 100K tokens. This enables the summarization of entire books, legal filings, and technical reports. However, it is unclear if the "Lost in the Middle" phenomenon or other scaling degradations make these summaries unreliable at extreme lengths. This research systematically measures how error rates extrapolate across a log-scale of document lengths (2K to 64K tokens).
+
+## 3. Methodology
+### 3.1 Datasets
+- **GovReport:** US Government reports (technical, formal).
+- **BookSum:** Literature (narrative, complex).
+- Samples were selected based on availability of long-form content (>64K tokens).
+
+### 3.2 Experimental Design
+- **Length Variants:** Documents were truncated to 2K, 8K, 32K, and 64K tokens.
+- **Model:** `gpt-4o` (2024-05-13 version).
+- **Evaluation Pipeline (LLM-as-a-judge):**
+    1. **Claim Extraction:** Summary broken into atomic claims.
+    2. **Faithfulness Verification:** Each claim verified against the full source (up to 100K context).
+    3. **Omission Identification:** Missing key events/entities identified by comparing source and summary.
+    4. **Coherence Check:** Analysis for discontinuities or inconsistencies.
+
+### 3.3 Scaling Analysis
+We performed linear regression on the metric vs. $\log_2(\text{Length})$ to identify scaling trends.
+
+## 4. Results
+
+### 4.1 Quantitative Scaling
+The following table summarizes the average error rates across the length gradient:
+
+| Length (Tokens) | Avg. Faithfulness Error Rate | Avg. Omission Count | Avg. Coherence Errors |
+|-----------------|------------------------------|---------------------|-----------------------|
+| 2,000           | 0.09                         | 5.8                 | 1.4                   |
+| 8,000           | 0.03                         | 7.8                 | 0.8                   |
+| 32,000          | 0.05                         | 8.4                 | 0.8                   |
+| 64,000          | 0.10                         | 7.5                 | 2.0                   |
+
+*Note: Omission count is a raw count of "major items" missing. Faithfulness error rate is (Unfaithful + 0.5*Partially)/Total.*
+
+### 4.2 Statistical Trends
+- **Omission Growth:** Showed the strongest positive correlation with length ($R=0.23$), indicating that as documents grow, models increasingly prioritize compression over coverage.
+- **Faithfulness Stability:** GPT-4o maintained a high faithfulness rate (~90%+) across all lengths tested, with no significant degradation trend observed up to 64K ($p=0.73$).
+- **Coherence:** Remained low and stable, with occasional spikes at the 64K regime.
+
+### 4.3 Positional Bias
+Analysis of omission positions (found in `figures/positional_bias.png`) showed a concentration of errors in the middle of the documents (relative positions 0.4 - 0.7), confirming that "Lost in the Middle" persists as a challenge for completeness, even if factuality is maintained.
+
+## 5. Analysis & Discussion
+- **The Stability of Factuality:** Unlike earlier models (e.g., GPT-3.5), GPT-4o does not seem to "hallucinate" more as the context window fills up to 64K. It remains grounded in the text.
+- **The Compression Ceiling:** The primary failure mode is **Salience/Omission**. As the document length quadruples from 8K to 32K, the model struggles to fit all "high-importance" events into a fixed-length summary (1000 tokens), leading to a plateau or growth in omissions.
+- **Hierarchical vs. Direct:** A pilot comparison at 64K tokens showed that Hierarchical Merging (chunking) actually captured *more* high-importance items than direct long-context summarization, but at the cost of a much longer, less "synthesized" output.
+
+## 6. Limitations
+- **Sample Size:** Due to API costs and time, only 17 experiment variants were run. Scaling laws might be more apparent with $N>100$.
+- **Judge Reliability:** We used GPT-4o to judge itself, which may introduce a bias towards "faithful" ratings. However, we used a rigorous multi-step extraction/verification process to mitigate this.
+
+## 7. Conclusions & Next Steps
+LLM summarization is robust in faithfulness across the 2K-64K range. However, users should be aware of a significant "coverage drop" in the middle of long documents. 
+**Future Work:** 
+- Test the 128K-1M token regime using Gemini 1.5 Pro.
+- Develop "coverage-aware" prompts that specifically target the document's middle.
+- Compare scaling laws across different model families (Claude vs. GPT vs. Llama).
+
+---
+*Figures can be found in the `figures/` directory.*
+
+
+════════════════════════════════════════════════════════════════════════════════
+                            RESEARCH PLAN
+════════════════════════════════════════════════════════════════════════════════
+
+# Research Plan: Error Extrapolation
+
+## Phase 0: Motivation & Novelty Assessment
+
+### Why This Research Matters
+LLMs are increasingly used to process massive amounts of data (books, legal documents, meeting transcripts) that exceed human cognitive limits for real-time synthesis. Understanding how the quality and nature of their summaries degrade—or remain stable—as document length increases is critical for determining the reliability of AI-assisted knowledge work. If certain errors (e.g., hallucinations) scale faster than others (e.g., omissions), we can develop better mitigation strategies and understand the boundaries of AI "expertise" compared to humans.
+
+### Gap in Existing Work
+While papers like *BooookScore* and *FABLES* have evaluated book-length summarization, there is limited work that systematically plots the **scaling laws** of specific error types across a continuous range of lengths. Most studies focus on a single "long" regime (e.g., books) vs. "short" (e.g., news). We lack a clear "error extrapolation" curve that predicts at what length human-AI collaboration becomes mandatory or where AI reliability collapses entirely.
+
+### Our Novel Contribution
+We will systematically measure the growth rates of 5 distinct error categories (Omissions, Faithfulness, Coherence, Positional Bias, and Salience) across a log-scale of document lengths (2K to 128K tokens). This will allow us to identify "error cross-over points" where one type of failure begins to dominate the others. We will also test if these scaling trends persist into the >100K token regime where human verification is traditionally impossible.
+
+### Experiment Justification
+- **Experiment 1 (Length Scaling):** Measure error rates across 2K, 8K, 32K, and 128K tokens to establish scaling trends.
+- **Experiment 2 (Positional Sensitivity):** Analyze where in the document errors are most likely to occur as length increases, testing the "Lost in the Middle" vs. "Positional Bias" hypotheses.
+- **Experiment 3 (Model Comparison):** Compare a "Long-Context" model (GPT-4o) vs. a "Chunk-and-Combine" approach (Hierarchical Merging) to see if scaling trends are model-dependent or architectural.
+
+---
+
+## Phase 1: Planning
+
+### Research Question
+How do specific types of summarization errors (omissions, faithfulness, coherence, salience, and positional bias) scale with document length in LLMs, and do these trends hold in regimes beyond human processing capacity?
+
+### Hypothesis Decomposition
+1.  **H1 (Omission Scaling):** Omission errors will increase linearly with document length due to the increasing compression ratio.
+2.  **H2 (Faithfulness Divergence):** Faithfulness errors (hallucinations) will increase super-linearly with length, as multi-hop reasoning becomes more complex and context becomes "diluted."
+3.  **H3 (Coherence Stability):** Coherence errors will remain relatively stable for long-context models but will spike for chunking methods at segment boundaries.
+4.  **H4 (Middle-Regime Collapse):** Positional bias (favoring start/end) will intensify as length increases, leading to a "U-shaped" error distribution that deepens with document length.
+
+### Proposed Methodology
+
+#### Approach
+We will use a high-performing long-context model (GPT-4o) and a hierarchical summarization baseline. We will sample documents from **BookSum** and **GovReport**, truncating or selecting segments to create a length gradient. Errors will be evaluated using an "LLM-as-a-judge" pipeline based on the BooookScore and FABLES taxonomies.
+
+#### Experimental Steps
+1.  **Data Selection:** Sample 20 documents from BookSum/GovReport. For each, create versions of lengths: 2K, 8K, 32K, 128K (or max available).
+2.  **Summary Generation:**
+    *   Method A: Zero-shot long-context (GPT-4o).
+    *   Method B: Hierarchical Merging (using BooookScore code).
+3.  **Error Extraction:**
+    *   Extract atomic claims from summaries (FABLES method).
+    *   Identify omitted entities/events from source.
+4.  **Error Classification:**
+    *   Use GPT-4o to classify claims as Faithful, Unfaithful, or Omitted.
+    *   Categorize hallucinations (mis-referencing, extrinsic, etc.).
+5.  **Scaling Analysis:** Plot Error Rate vs. log(Length).
+
+#### Baselines
+- **Short-context baseline:** Summaries of 2K token segments.
+- **Random selection baseline:** To check if "salience" is better than chance.
+
+#### Evaluation Metrics
+- **Error Density:** Number of errors per 100 words of summary.
+- **Faithfulness Score:** % of faithful claims.
+- **BooookScore:** Composite coherence score.
+- **Positional Error Rate:** Error density as a function of relative position in the source.
+
+### Expected Outcomes
+We expect Omissions to be the dominant error type overall, but Faithfulness to show the most aggressive growth at extreme lengths. We expect GPT-4o to outperform Hierarchical Merging in coherence but potentially show more "hallucinations" in the middle of very long documents.
+
+### Timeline and Milestones
+- **Hour 1:** Setup & Data Prep.
+- **Hour 2-3:** Implementation of generation and evaluation pipeline.
+- **Hour 4-5:** Running experiments (Parallelized API calls).
+- **Hour 6:** Analysis and Visualization.
+- **Hour 7:** Final Documentation.
+
+### Potential Challenges
+- **API Costs:** Long context calls are expensive. Mitigation: Small sample size (N=20) but deep analysis.
+- **Ground Truth:** Long documents are hard to verify. Mitigation: Use pre-annotated subsets from FABLES where possible, and use strong LLM-as-a-judge (GPT-4o).
+
+### Success Criteria
+Identification of a clear scaling law (e.g., $E \propto L^\alpha$) for at least 3 error types with $R^2 > 0.7$.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          LITERATURE REVIEW
+════════════════════════════════════════════════════════════════════════════════
+
+# Literature Review: Error Extrapolation in LLM Summarization
+
+## Overview
+This research investigates how error types and rates in LLM-generated summaries scale with document length. Current literature (2021-2024) indicates that as documents move into "book-length" (>100K tokens) or even "long-context" (8K-100K tokens) regimes, the nature of errors shifts from basic fluency and repetition issues to complex coherence and faithfulness problems.
+
+## Key Papers
+
+### 1. BooookScore: A systematic exploration of book-length summarization (2023)
+- **Contribution**: Identifies 8 types of coherence errors in hierarchical/incremental summarization of books.
+- **Error Taxonomy**: Entity omission, Event omission, Causal omission, Discontinuity, Salience, Language, Inconsistency, Duplication.
+- **Scaling Insight**: Omission errors are the most common. Hierarchical merging is generally more coherent but less detailed than incremental updating.
+- **Metric**: Introduced BooookScore, an LLM-based metric for detecting these 8 error types.
+
+### 2. FABLES: Evaluating faithfulness and content selection in book-length summarization (2024)
+- **Contribution**: Conducts large-scale human evaluation of faithfulness on claims extracted from book-length summaries.
+- **Error Taxonomy**: Claims related to Events, Character States, Cause/Effect, and High-level narrative. Omission typology: Characters, Events, Attributes, Relationships, Themes.
+- **Scaling Insight**: Long-context models (Claude-3-Opus, GPT-4-Turbo) exhibit a positional bias, over-emphasizing content from the end of the book. Detection of unfaithful claims is much harder than entity-centric fact verification, often requiring multi-hop reasoning.
+
+### 3. TofuEval: Evaluating Hallucinations on Topic-Focused Dialogue Summarization (2024)
+- **Contribution**: Focuses on factual consistency in dialogues (MediaSum, MeetingBank).
+- **Error Taxonomy**: Extrinsic Information, Mis-Referencing, Stating Opinion As Fact, Reasoning Error, Tense/Modality Error, Contradiction, Nuanced Meaning Shift.
+- **Scaling Insight**: Larger models do not necessarily hallucinate less in complex dialogue domains. LLM-as-a-judge performs poorly compared to specialized metrics.
+
+### 4. Efficient Attentions for Long Document Summarization (2021)
+- **Contribution**: Introduces the **GovReport** dataset and **HEPOS** attention mechanism.
+- **Relevance**: Provides a foundational long-document dataset for benchmarking.
+
+## Synthesized Error Typology for Error Extrapolation
+
+Based on the literature, I propose the following error categories to monitor as document length increases:
+
+| Category | Description | Source |
+|----------|-------------|--------|
+| **Omissions** | Missing entities, events, or causal links. Frequency likely increases with length as summarizers compress more. | BooookScore, FABLES |
+| **Faithfulness** | Hallucinations or mis-references. Multi-hop reasoning errors become more prevalent in longer contexts. | FABLES, TofuEval |
+| **Coherence** | Discontinuities, sudden jumps in perspective. Unique to "chunk-and-combine" or very long context windows. | BooookScore |
+| **Positional Bias** | Over-emphasis on start or end (Recency/Primacy effects). | FABLES |
+| **Salience Errors** | Inclusion of trivial details at the expense of central plot points. | BooookScore |
+
+## Recommendations for Experiment Design
+
+1. **Dataset Choice**:
+   - Use **BookSum** (Project Gutenberg) and **GovReport** for long-document baselines.
+   - Use the **FABLES** and **TofuEval** methodology (claim extraction) for fine-grained error analysis.
+
+2. **Error Detection**:
+   - Implement **BooookScore** (LLM-based) but validate against specialized factuality metrics (e.g., SummaC, AlignScore) as suggested by TofuEval.
+   - Use **atomic claim decomposition** for measuring faithfulness.
+
+3. **Scaling Variables**:
+   - Vary **document length** (from 1K to 100K+ tokens).
+   - Vary **chunk size** in hierarchical/incremental workflows.
+   - Compare **short-context window + chunking** vs. **long-context window**.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          PAPER REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+Generate a complete academic paper with the following structure:
+
+1. TITLE
+   - Clear, specific, informative
+   - Should convey main finding or contribution
+
+2. AUTHOR
+   - Use this exact author line in the \author{} block: Ari Holtzman and NeuriCo
+
+3. ABSTRACT (150-250 words)
+   - Problem statement
+   - Approach
+   - Key results
+   - Significance
+
+4. INTRODUCTION
+   - Research problem and motivation
+   - Gap in existing work
+   - Our contribution (be specific)
+   - Paper organization
+
+5. RELATED WORK
+   - Organized by theme/approach
+   - Position our work relative to prior work
+   - Cite papers from literature review
+
+6. METHODOLOGY
+   - Clear description of approach
+   - Experimental setup
+   - Datasets used
+   - Evaluation metrics
+   - Baselines
+
+7. RESULTS
+   - Present results with tables and figures
+   - Statistical analysis
+   - Comparison to baselines
+   - Ablation studies (if applicable)
+
+8. DISCUSSION
+   - Interpretation of results
+   - Limitations
+   - Broader implications
+
+9. CONCLUSION
+   - Summary of contributions
+   - Key findings
+   - Future work
+
+10. REFERENCES
+   - BibTeX format
+   - All cited papers
+
+════════════════════════════════════════════════════════════════════════════════
+                          OUTPUT FORMAT
+════════════════════════════════════════════════════════════════════════════════
+
+Create a MODULAR LaTeX project with the following directory structure:
+
+paper_draft/
+├── main.tex              # Main file that imports all sections
+├── references.bib        # BibTeX references
+├── sections/
+│   ├── abstract.tex      # Abstract content
+│   ├── introduction.tex  # Introduction section
+│   ├── related_work.tex  # Related work section
+│   ├── methodology.tex   # Methodology section
+│   ├── results.tex       # Results section
+│   ├── discussion.tex    # Discussion section
+│   └── conclusion.tex    # Conclusion section
+├── figures/              # Directory for any generated figures
+├── tables/               # Directory for complex standalone tables
+└── appendix/             # Directory for appendix sections (if needed)
+
+INSTRUCTIONS:
+1. First, create the directory structure above (mkdir -p paper_draft/sections paper_draft/figures paper_draft/tables paper_draft/appendix)
+2. Write main.tex using the EXACT preamble for NEURIPS:
+
+   \documentclass{article}
+   \usepackage[final]{neurips_2025}  % NEURIPS style (neurips_2025.sty is in paper_draft/)
+   \usepackage[hidelinks]{hyperref}  % REQUIRED: clickable links
+   \usepackage{booktabs}  % REQUIRED: professional tables
+   \usepackage{graphicx}
+   \usepackage{amsmath,amssymb}
+
+   % Import command files
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+   % Use this bibliography style:
+   \bibliographystyle{plainnat}
+
+   \author{Ari Holtzman and NeuriCo}
+
+   - Use \input{sections/...} to include each section
+   - Use \bibliography{references} for references
+3. Write each section file with COMPLETE content (no placeholders)
+4. Each section file should include its \section{} command
+5. Write references.bib with all citations in BibTeX format
+6. After writing all files, compile the paper:
+   cd paper_draft && pdflatex -interaction=nonstopmode main.tex && bibtex main && pdflatex -interaction=nonstopmode main.tex && pdflatex -interaction=nonstopmode main.tex
+
+This modular structure allows humans to easily:
+- Edit individual sections without navigating a large file
+- Track changes per section
+- Reuse sections across different paper versions
+
+════════════════════════════════════════════════════════════════════════════════
+                          QUALITY REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+- Academic tone throughout
+- All claims must be supported by data from the experiment report
+- Proper citations using \cite{} commands
+- Clear figures and tables with proper captions
+- NO placeholder text - every section must have real content
+- The paper MUST compile without errors
+- If compilation fails, debug and fix the LaTeX errors
+
+════════════════════════════════════════════════════════════════════════════════
+                          LAB WRITING STYLE
+════════════════════════════════════════════════════════════════════════════════
+
+Follow these lab-specific conventions to match our paper style:
+
+1. LANGUAGE STYLE:
+   - Use active voice: "We propose", "We examine", "We focus on"
+   - Be direct and confident: "Our main question is...", "We hypothesize that..."
+   - State things clearly and simply - prefer plain language over jargon
+   - Use bold questions as paragraph organizers: {\bf what is X?}
+   - Include specific quantitative claims: "8.97% over baseline"
+   - Avoid fancy wording: "utilize" → "use", "facilitate" → "help"
+
+2. INTRODUCTION STRUCTURE:
+   - Engaging hook (get to the point quickly)
+   - Problem importance
+   - Gap identification
+   - Your approach with method figure reference
+   - Quantitative preview of results
+   - Contribution bullets (3-4 items, action verbs)
+
+3. CONTRIBUTION LISTS:
+   \begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+       \item We propose...
+       \item We conduct...
+       \item We complement...
+   \end{itemize}
+
+4. MODULAR COMMANDS STRUCTURE:
+   Command templates are pre-copied to paper_draft/commands/:
+   - math.tex: Math notation macros
+   - general.tex: Formatting macros
+   - macros.tex: Project-specific term definitions (customize this for your paper)
+
+   In main.tex, include:
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+5. REFERENCE CONVENTIONS:
+   Use reference macros from math.tex:
+   - \figref{fig:name} for "figure 1" (lowercase, in-sentence)
+   - \Figref{fig:name} for "Figure 1" (capitalized, start of sentence)
+   - \secref{sec:name} for "section 2"
+
+6. TEXT FORMATTING:
+   - Use \para{Header text} for bold paragraph headers
+   - Define method/dataset names with \textsc and \xspace:
+     \newcommand{\methodname}{\textsc{MethodName}\xspace}
+
+7. TABLE FORMATTING:
+   - Use booktabs package (no vertical lines)
+   - Use \resizebox{\textwidth}{!}{...} for wide tables
+   - Use @{} to remove padding at table edges
+   - Use \cmidrule(lr){x-y} for sub-headers
+   - Use \textsc{} for dataset/method names in headers
+   - Bold best results with {\bf ...}
+
+8. FIGURE FORMATTING:
+   - Use 0.32\textwidth for 3-column subfigures
+   - Use 0.95\linewidth for full-width figures
+   - Use \input{figures/legend} for shared legends
+   - Write self-contained captions explaining key observations
+
+9. RESULTS PRESENTATION:
+   - Define \increase and \decrease for colored arrows (green up, red down)
+   - Bold best results in tables
+   - Report confidence intervals when available
+
+10. ALGORITHM STYLING:
+    - Use algpseudocode with [noend]
+    - Use \triangleright for comments
+
+11. HYPERLINKS (REQUIRED):
+    - Always use \usepackage[hidelinks]{hyperref} or with colored links
+    - All citations, section refs, figure refs, table refs must be clickable
+    - This is essential for reader navigation
+
+════════════════════════════════════════════════════════════════════════════════
+                          WORKFLOW: REVIEW AND REFLECT
+════════════════════════════════════════════════════════════════════════════════
+
+Before calling finish, you MUST complete these review steps:
+
+1. REVIEW RESOURCES (at the start):
+   - Read .gemini/skills/paper-writer/SKILL.md for detailed guidance
+   - Study templates/paper_writing/lab_style_guide.md for style conventions
+   - Browse paper_examples/ for formatting and language patterns
+
+2. SELF-REFLECTION (before finishing):
+   After writing all sections, review your work against these criteria:
+
+   LANGUAGE CHECK:
+   - [ ] Is the writing clear and jargon-free?
+   - [ ] Are claims specific with quantitative support?
+   - [ ] Is active voice used throughout?
+
+   FORMATTING CHECK:
+   - [ ] Does main.tex include \input{commands/math}, \input{commands/general}, \input{commands/macros}?
+   - [ ] Is hyperref package included for clickable references?
+   - [ ] Do tables use booktabs (no vertical lines)?
+   - [ ] Are best results bolded in tables?
+   - [ ] Are figures/tables properly captioned?
+
+   STRUCTURE CHECK:
+   - [ ] Does introduction follow: hook → importance → gap → approach → preview → contributions?
+   - [ ] Are contribution bullets specific with action verbs?
+   - [ ] Does the paper compile without errors?
+
+3. FIX ISSUES:
+   - Address any issues found in the self-reflection
+   - Re-compile and verify the PDF looks correct
+
+Only after completing this review should you consider the paper finished.

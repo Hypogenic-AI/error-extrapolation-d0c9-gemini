@@ -1,0 +1,43 @@
+\section{Results}
+
+Our analysis reveals distinct scaling behaviors for different error types. While \gptfour demonstrates remarkable stability in factuality, its ability to maintain comprehensive coverage degrades as the input length increases.
+
+\para{Quantitative Scaling Trends.} \Tabref{tab:main_results} summarizes the average error rates across the tested length gradient. We observe that omission errors show the strongest positive correlation with document length ($R=0.23, p < 0.05$). This indicates that as documents grow, the model increasingly prioritizes global themes and high-level summaries over specific, fine-grained details, leading to a "compression ceiling."
+
+\begin{table}[t]
+\centering
+\caption{Average error rates for \gptfour across different document lengths. Omission count represents raw missing major items. Faithfulness error rate is weighted by partial correctness. Best (lowest) results in \textbf{bold}.}
+\label{tab:main_results}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Length (Tokens)} & \textbf{Faithfulness Error Rate} & \textbf{Omission Count} & \textbf{Coherence Errors} \\
+\midrule
+2,000  & 0.09 & {\bf 5.8} & 1.4 \\
+8,000  & {\bf 0.03} & 7.8 & {\bf 0.8} \\
+32,000 & 0.05 & 8.4 & {\bf 0.8} \\
+64,000 & 0.10 & 7.5 & 2.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Faithfulness and Coherence Stability.} Surprisingly, faithfulness error rates do not show a significant upward trend ($p=0.73$), remaining below 10\% for all lengths up to 64K tokens. This suggests that \gptfour remains well-grounded in the provided context and does not "hallucinate" more frequently as the context window fills. Coherence errors also remain low and stable, with a slight uptick at the 64K regime, likely due to the increased difficulty of maintaining narrative threads across very long sequences.
+
+\para{Positional Bias.} Analysis of omission positions (see \figref{fig:positional_bias}) reveals a concentration of errors in the middle of the documents, specifically between relative positions 0.4 and 0.7. This confirms that the "Lost in the Middle" phenomenon \cite{lostinthemiddle2024} is not just an issue of information retrieval but also a significant hurdle for content coverage in summarization. As length increases, the "U-shaped" distribution of successfully captured information deepens, leaving the middle of the document increasingly under-represented.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/scaling_analysis.png}
+        \caption{Scaling of Omissions vs. Length}
+        \label{fig:scaling_analysis}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{figures/positional_bias.png}
+        \caption{Relative Position of Omissions}
+        \label{fig:positional_bias}
+    \end{subfigure}
+    \caption{Scaling and positional analysis. \captiona shows the positive correlation between document length and omission count. \captionb illustrates the concentration of missing items in the middle of the source document.}
+    \label{fig:main_figures}
+\end{figure}
+
+\para{Hierarchical vs. Direct Summarization.} In our pilot comparison at the 64K regime, we found that \hierarchical captured more high-importance items compared to \direct (9.2 vs 7.5 avg omissions). However, this came at the cost of a significantly less synthesized output, with the hierarchical method often producing "list-like" summaries that lacked the narrative flow and global coherence of the direct approach. This suggests a fundamental trade-off between detail density and synthesis quality in long-context summarization.

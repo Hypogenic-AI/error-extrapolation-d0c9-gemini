@@ -1,0 +1,7 @@
+\section{Conclusion}
+
+In this work, we have systematically investigated the scaling behavior of summarization errors in long-context LLMs. By analyzing \gptfour's performance on a gradient of document lengths from 2K to 64K tokens, we established that while factuality and coherence remain stable, the primary failure mode at scale is a lack of comprehensive coverage. Our results indicate that omission errors scale positively with length, driven by a "compression ceiling" and a persistent positional bias that favors the document ends over the middle.
+
+The key takeaway for the research community and practitioners is that {\bf completeness, rather than faithfulness, is the primary hurdle for long-context summarization}. As we deploy these models to process increasingly massive datasets, the focus must shift from simply ensuring that "what is said is true" to ensuring that "everything important is said."
+
+{\bf Future Work.} We plan to extend this analysis to the 1M+ token regime using models such as Gemini 1.5 Pro to see if these scaling trends continue linearly or reach a point of collapse. Additionally, we aim to develop and evaluate "coverage-aware" prompting techniques and hybrid architectures that combine the detail-retention of hierarchical merging with the global synthesis of direct long-context processing.

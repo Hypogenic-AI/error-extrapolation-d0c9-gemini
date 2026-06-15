@@ -1,0 +1,29 @@
+\section{Methodology}
+
+To establish the scaling laws of summarization errors, we design a controlled experiment that varies document length while keeping the model and summary target length constant. We utilize a high-performing long-context model, \gptfour (version 2024-05-13) \cite{gpt4o2024}, as our primary subject and judge.
+
+\para{Datasets.} We select documents from two diverse sources:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \govreport \cite{govreport2021}: Technical and formal reports from the US Government Accountability Office (GAO). These documents are structured, information-dense, and often follow a clear logical flow.
+    \item \booksum \cite{booksum2021}: Literature and narrative texts. These provide complex, interconnected plotlines and character arcs, testing the model's ability to maintain causal coherence over long spans.
+\end{itemize}
+We sampled documents from each dataset that exceed 64K tokens, allowing us to truncate them to specific lengths for our scaling analysis.
+
+\para{Experimental Design.} For each source document, we generate four variants by truncating the text to 2K, 8K, 32K, and 64K tokens. For each variant, we prompt \gptfour to generate a summary with a target length of 1,000 tokens. This fixed summary length ensures that any increase in error density is due to the increased complexity of the source context rather than a varying compression ratio.
+
+\para{Evaluation Pipeline (LLM-as-a-judge).} Following the methodology of \fables \cite{fables2024} and \booookscore \cite{booookscore2023}, we implement a multi-stage evaluation pipeline:
+\begin{enumerate}[leftmargin=*,itemsep=0pt]
+    \item {\bf Claim Extraction:} The generated summary is decomposed into atomic claims (individual facts or statements).
+    \item {\bf Faithfulness Verification:} Each claim is verified against the original source text (up to 100K context). Claims are classified as {\it Faithful}, {\it Unfaithful}, or {\it Partially Faithful}.
+    \item {\bf Omission Identification:} We identify "major items" (key events, entities, or causal links) present in the source but missing from the summary. This is done by comparing the summary's claim set against a comprehensive list of salient points extracted from the source.
+    \item {\bf Coherence and Salience Analysis:} We perform a qualitative analysis for discontinuities, inconsistencies, and the inclusion of trivial details.
+\end{enumerate}
+
+\para{Metrics.} We define the following primary metrics:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item {\bf Faithfulness Error Rate:} Calculated as $(N_{unfaithful} + 0.5 \times N_{partial}) / N_{total\_claims}$.
+    \item {\bf Omission Count:} The raw count of major salient items missing from the summary.
+    \item {\bf Coherence Errors:} The number of detected discontinuities or logical inconsistencies per summary.
+\end{itemize}
+
+\para{Scaling Analysis.} We perform linear regression on each metric against $\log_2(\text{Length})$ to identify scaling trends. We calculate the correlation coefficient ($R$) and $p$-values to determine the statistical significance of each trend.

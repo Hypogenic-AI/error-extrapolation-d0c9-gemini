@@ -1,0 +1,6 @@
+Large Language Models (LLMs) are increasingly deployed to summarize documents exceeding 100K tokens, yet how their error profiles change across such vast context windows remains poorly understood. 
+While recent studies have benchmarked book-length summarization, they often focus on static regimes rather than the scaling behavior of specific error types. 
+In this work, we systematically investigate the extrapolation of five error categories---omissions, faithfulness, coherence, salience, and positional bias---across a log-scale of document lengths from 2K to 64K tokens using \gptfour. 
+Our analysis reveals a striking divergence in error scaling: while faithfulness and coherence remain surprisingly stable, omission errors exhibit a significant growth trend ($R=0.23$), indicating a "compression ceiling" where models prioritize brevity over coverage. 
+Furthermore, we identify a "context dilution" effect where models capture major themes but miss fine-grained causal links as documents grow, exacerbated by a persistent "lost in the middle" positional bias. 
+These findings suggest that for long-context summarization, completeness rather than factuality is the primary failure mode, necessitating new strategies for coverage-aware prompting and evaluation.

@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "stages": {
+    "resource_finder": {
+      "success": true,
+      "completion_marker": "/workspaces/error-extrapolation-d0c9-gemini/.resource_finder_complete",
+      "outputs": {
+        "literature_review": "/workspaces/error-extrapolation-d0c9-gemini/literature_review.md",
+        "resources_catalog": "/workspaces/error-extrapolation-d0c9-gemini/resources.md",
+        "papers_dir": "/workspaces/error-extrapolation-d0c9-gemini/papers",
+        "datasets_dir": "/workspaces/error-extrapolation-d0c9-gemini/datasets",
+        "code_dir": "/workspaces/error-extrapolation-d0c9-gemini/code"
+      },
+      "log_file": "/workspaces/error-extrapolation-d0c9-gemini/logs/resource_finder_gemini.log",
+      "transcript_file": "/workspaces/error-extrapolation-d0c9-gemini/logs/resource_finder_gemini_transcript.jsonl",
+      "elapsed_time": 851.6763153076172
+    },
+    "experiment_runner": {
+      "success": true,
+      "return_code": 0,
+      "elapsed_time": 1554.1068005561829,
+      "log_file": "/workspaces/error-extrapolation-d0c9-gemini/logs/execution_gemini.log",
+      "transcript_file": "/workspaces/error-extrapolation-d0c9-gemini/logs/execution_gemini_transcript.jsonl"
+    }
+  },
+  "work_dir": "/workspaces/error-extrapolation-d0c9-gemini"
+}

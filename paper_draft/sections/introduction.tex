@@ -1,0 +1,19 @@
+\section{Introduction}
+
+The advent of Large Language Models (LLMs) with expanded context windows has transformed the landscape of automated summarization. Models like \gptfour can now ingest entire books, legal filings, and technical reports in a single pass, promising a future where AI can synthesize vast amounts of information into concise, actionable summaries. This capability is critical for domains such as law, medicine, and research, where human cognitive limits often prevent the real-time processing of massive datasets.
+
+{\bf Why does error scaling matter?} As we push the boundaries of context length from 8K to 128K tokens and beyond, it is unclear whether the quality of these summaries degrades gracefully or if specific failure modes emerge at extreme scales. If certain errors, such as hallucinations or omissions, scale faster than others, then the reliability of AI-assisted knowledge work may be compromised in ways that are difficult for humans to verify. Understanding these "error extrapolation" curves is essential for determining when human-AI collaboration is mandatory and where AI autonomy becomes a liability.
+
+Despite the recent progress in long-document benchmarks \cite{booookscore2023, fables2024}, a significant gap remains in our understanding of how error types transition across a continuous range of lengths. Existing work typically compares "short" news articles to "long" books, but lacks a systematic analysis of the scaling laws that govern specific failure modes like positional bias and salience. We do not yet know the "error cross-over points" where one type of failure (e.g., lack of detail) begins to dominate others (e.g., factual inconsistency).
+
+In this paper, we address this gap by systematically measuring the growth rates of five distinct error categories across a log-scale of document lengths (2K to 64K tokens). We focus on \direct with \gptfour, evaluating its performance on the \govreport and \booksum datasets. Our evaluation pipeline utilizes an LLM-as-a-judge approach, breaking summaries into atomic claims and verifying them against the full source text to isolate specific failure modes (\figref{fig:scaling_analysis}).
+
+Our results show that while \gptfour maintains high faithfulness (~90\%+) even at 64K tokens, omission errors scale positively with document length. We find that the model increasingly prioritizes global themes at the expense of fine-grained causal links---a phenomenon we term "context dilution." Furthermore, our analysis of positional bias confirms that the "Lost in the Middle" phenomenon \cite{lostinthemiddle2024} persists as a primary challenge for completeness, with omissions concentrated between the 0.4 and 0.7 relative positions of the source text.
+
+\para{Contributions.} In summary, our main contributions are:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We provide a systematic measurement of five summarization error types across a log-scale of document lengths (2K--64K tokens), establishing the first "error extrapolation" curves for \gptfour.
+    \item We identify a "compression ceiling" where omission errors scale significantly ($R=0.23$) while faithfulness remains stable, suggesting that completeness is the primary bottleneck for long-context models.
+    \item We empirically demonstrate that positional bias in omissions persists at extreme lengths, confirming that "Lost in the Middle" remains a challenge for content coverage.
+    \item We compare direct long-context summarization with \hierarchical, showing that while chunking captures more detail, it does so at the cost of synthesis and coherence.
+\end{itemize}

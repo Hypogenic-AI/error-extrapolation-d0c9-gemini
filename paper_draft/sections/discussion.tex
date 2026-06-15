@@ -1,0 +1,16 @@
+\section{Discussion}
+
+The results of our scaling analysis provide a nuanced view of the reliability of long-context LLMs. The stability of faithfulness is an encouraging sign, suggesting that modern models like \gptfour are effectively grounded even when processing vast amounts of information. However, the growth in omissions and the persistence of positional bias highlight significant challenges for "complete" automated understanding.
+
+\para{The Compression Ceiling and Context Dilution.} Our findings suggest that models face a "compression ceiling" as document length increases. When forced to fit a 64K token document into a 1K token summary, the model must make aggressive salience judgments. We observe a "context dilution" effect where the model correctly identifies major themes but fails to preserve the fine-grained causal links that connect them. This is particularly evident in the narrative structures of \booksum, where character motivations and subtle plot developments are often the first to be omitted in favor of broad plot points.
+
+\para{Positional Bias and the "Middle-Regime Collapse."} The concentration of omissions in the middle of long documents suggests that \gptfour's attention mechanism still struggles with uniformly distributed information retrieval. This "Lost in the Middle" effect \cite{lostinthemiddle2024} is exacerbated by the hierarchical nature of many long documents (e.g., introduction and conclusion containing the most salient summary-worthy text), which might train models to prioritize the ends. However, for technical reports in \govreport, the middle often contains critical evidence and data that are essential for a complete summary.
+
+\para{Limitations.} Our study is subject to several limitations:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item {\bf Sample Size:} Due to API costs and the computational requirements of long-context calls, our analysis was limited to 17 experiment variants. While the trends are statistically significant, a larger sample size ($N>100$) would be necessary to establish more robust scaling laws.
+    \item {\bf Judge Reliability:} We used \gptfour to evaluate itself. While we employed a rigorous atomic claim extraction and verification process to mitigate bias, recent work has shown that LLMs can sometimes be "self-favoring" in their evaluations. Future work should incorporate human-in-the-loop verification for a subset of the data.
+    \item {\bf Fixed Summary Length:} By fixing the summary length at 1,000 tokens, we naturally increased the compression ratio as input length grew. While this isolated the effect of input complexity, it also made omissions more likely by design.
+\end{itemize}
+
+\para{Broader Implications.} For practitioners, our results suggest that for documents up to 64K tokens, \gptfour is a reliable tool for factual grounding, but human oversight is required to ensure completeness, especially for information located in the middle of the text. "Coverage-aware" prompting strategies, which explicitly ask the model to attend to the middle sections or to maintain a specific density of causal links, may be necessary to overcome the current scaling bottlenecks.
